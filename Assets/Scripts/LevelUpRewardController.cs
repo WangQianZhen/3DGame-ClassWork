@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -9,151 +11,174 @@ public sealed class LevelUpRewardController : MonoBehaviour
     [SerializeField] private PlayerUnit player;
     [SerializeField] private PlayerUpgradeStats upgradeStats;
 
-    [Header("戰鬥階段的升級面板")]
+    [Header("升級面板")]
     [SerializeField] private GameObject levelUpPanel;
-    [SerializeField] private Button healthButton;
-    [SerializeField] private Button damageButton;
-    [SerializeField] private Button moveSpeedButton;
+    [SerializeField, Tooltip("指定三張 Area_BonusCard 根物件上的卡片元件。")]
+    private UpgradeRewardCard[] choiceCards = new UpgradeRewardCard[3];
     [SerializeField] private Text pendingCountText;
 
+    [Header("獎勵池")]
+    [SerializeField] private List<UpgradeReward> rewards = new();
+
+    private readonly List<UpgradeReward> candidates = new();
+    private readonly List<UpgradeReward> choices = new();
+    private readonly UnityAction[] listeners = new UnityAction[3];
     private int pendingRewards;
     private bool pausedForReward;
+    private bool choosing;
     private float previousTimeScale = 1f;
 
     private void Start()
     {
-        if (gameManager == null)
-        {
-            gameManager = GameManager.Instance;
-        }
-
-        if (player == null && gameManager != null)
-        {
-            player = gameManager.GetPlayer();
-        }
-
-        if (upgradeStats == null && player != null)
-        {
-            upgradeStats = player.GetComponent<PlayerUpgradeStats>();
-        }
+        if (gameManager == null) gameManager = GameManager.Instance;
+        if (player == null && gameManager != null) player = gameManager.GetPlayer();
+        if (upgradeStats == null && player != null) upgradeStats = player.GetComponent<PlayerUpgradeStats>();
 
         if (gameManager == null || player == null || upgradeStats == null ||
-            levelUpPanel == null || healthButton == null ||
-            damageButton == null || moveSpeedButton == null)
+            levelUpPanel == null || choiceCards == null || choiceCards.Length != 3)
         {
-            Debug.LogError("升級獎勵介面缺少 Inspector 參照。", this);
+            Debug.LogError("升級介面缺少必要參照或三個選擇按鈕。", this);
             enabled = false;
             return;
         }
 
-        levelUpPanel.SetActive(false);
-        healthButton.onClick.AddListener(ChooseHealth);
-        damageButton.onClick.AddListener(ChooseDamage);
-        moveSpeedButton.onClick.AddListener(ChooseMoveSpeed);
+        var uniqueCards = new HashSet<UpgradeRewardCard>();
+        for (int i = 0; i < choiceCards.Length; i++)
+        {
+            UpgradeRewardCard card = choiceCards[i];
+            if (card == null || !uniqueCards.Add(card) || !card.IsConfigured)
+            {
+                Debug.LogError("三張獎勵卡片必須各自設定 Button、Img_Icon 與 Text_Effort。", this);
+                enabled = false;
+                return;
+            }
+        }
 
+        for (int i = 0; i < choiceCards.Length; i++)
+        {
+            int index = i;
+            listeners[i] = () => Choose(index);
+            choiceCards[i].ChoiceButton.onClick.AddListener(listeners[i]);
+        }
+        levelUpPanel.SetActive(false);
         player.LevelChanged += HandleLevelChanged;
         gameManager.GameOverStarted += HandleGameOver;
     }
 
     private void OnDestroy()
     {
-        if (player != null)
+        if (player != null) player.LevelChanged -= HandleLevelChanged;
+        if (gameManager != null) gameManager.GameOverStarted -= HandleGameOver;
+        if (choiceCards != null)
         {
-            player.LevelChanged -= HandleLevelChanged;
+            for (int i = 0; i < Mathf.Min(choiceCards.Length, listeners.Length); i++)
+            {
+                if (choiceCards[i] != null && choiceCards[i].ChoiceButton != null && listeners[i] != null)
+                    choiceCards[i].ChoiceButton.onClick.RemoveListener(listeners[i]);
+            }
         }
-
-        if (gameManager != null)
-        {
-            gameManager.GameOverStarted -= HandleGameOver;
-        }
-
-        if (healthButton != null)
-        {
-            healthButton.onClick.RemoveListener(ChooseHealth);
-        }
-
-        if (damageButton != null)
-        {
-            damageButton.onClick.RemoveListener(ChooseDamage);
-        }
-
-        if (moveSpeedButton != null)
-        {
-            moveSpeedButton.onClick.RemoveListener(ChooseMoveSpeed);
-        }
-
         if (pausedForReward && (gameManager == null || !gameManager.IsGameOver))
-        {
             Time.timeScale = previousTimeScale;
-        }
     }
 
     private void HandleLevelChanged(int level)
     {
-        if (gameManager.IsGameOver || player.IsDead)
-        {
-            return;
-        }
-
+        if (gameManager.IsGameOver || player.IsDead) return;
         pendingRewards++;
         UpdatePendingCount();
-
-        if (pausedForReward)
-        {
-            return;
-        }
+        if (pausedForReward) return;
 
         previousTimeScale = Time.timeScale;
         Time.timeScale = 0f;
         pausedForReward = true;
-        levelUpPanel.SetActive(true);
-
-        Debug.Log($"玩家升至 Lv.{level}，開啟升級獎勵選擇。", this);
+        ShowChoices();
     }
 
-    private void ChooseHealth() => Choose(PlayerUpgradeType.Health);
-    private void ChooseDamage() => Choose(PlayerUpgradeType.Damage);
-    private void ChooseMoveSpeed() => Choose(PlayerUpgradeType.MoveSpeed);
-
-    private void Choose(PlayerUpgradeType type)
+    private void ShowChoices()
     {
-        if (!pausedForReward || pendingRewards <= 0 ||
-            gameManager.IsGameOver || player.IsDead)
+        candidates.Clear();
+        choices.Clear();
+        foreach (UpgradeReward reward in rewards)
         {
+            if (reward != null && reward.CanApply(upgradeStats) && !candidates.Contains(reward))
+                candidates.Add(reward);
+        }
+
+        if (candidates.Count == 0)
+        {
+            Debug.LogWarning("獎勵池沒有可用選項，本次剩餘升級獎勵略過。", this);
+            pendingRewards = 0;
+            FinishRewards();
             return;
         }
 
-        if (!upgradeStats.Apply(type))
+        int count = Mathf.Min(choiceCards.Length, candidates.Count);
+        for (int i = 0; i < count; i++)
         {
-            return;
+            int index = Random.Range(0, candidates.Count);
+            choices.Add(candidates[index]);
+            candidates.RemoveAt(index);
         }
 
-        pendingRewards--;
-        UpdatePendingCount();
-
-        if (pendingRewards > 0)
+        for (int i = 0; i < choiceCards.Length; i++)
         {
-            return;
+            bool visible = i < choices.Count;
+            UpgradeRewardCard card = choiceCards[i];
+            card.Bind(visible ? choices[i] : null);
+            card.gameObject.SetActive(visible);
         }
+        levelUpPanel.SetActive(true);
+    }
 
+    private void Choose(int index)
+    {
+        if (!pausedForReward || choosing || pendingRewards <= 0 ||
+            gameManager.IsGameOver || player == null || player.IsDead ||
+            index < 0 || index >= choices.Count) return;
+
+        choosing = true;
+        try
+        {
+            UpgradeReward reward = choices[index];
+            if (!reward.TryApply(upgradeStats))
+            {
+                Debug.LogWarning($"獎勵無法套用：{reward.Title}，重新抽取。", this);
+                ShowChoices();
+                return;
+            }
+
+            Debug.Log($"已取得升級獎勵：{reward.Title}。", this);
+            if (gameManager.IsGameOver) return;
+            pendingRewards--;
+            UpdatePendingCount();
+            if (pendingRewards > 0) ShowChoices();
+            else FinishRewards();
+        }
+        finally
+        {
+            choosing = false;
+        }
+    }
+
+    private void FinishRewards()
+    {
         levelUpPanel.SetActive(false);
         pausedForReward = false;
-        Time.timeScale = previousTimeScale;
-        Debug.Log("升級選擇完成，恢復戰鬥時間。", this);
+        UpdatePendingCount();
+        if (!gameManager.IsGameOver) Time.timeScale = previousTimeScale;
     }
 
     private void HandleGameOver()
     {
         pendingRewards = 0;
         pausedForReward = false;
+        choices.Clear();
         levelUpPanel.SetActive(false);
+        UpdatePendingCount();
     }
 
     private void UpdatePendingCount()
     {
-        if (pendingCountText != null)
-        {
-            pendingCountText.text = $"剩餘升級選擇：{pendingRewards}";
-        }
+        if (pendingCountText != null) pendingCountText.text = $"剩餘升級選擇：{pendingRewards}";
     }
 }

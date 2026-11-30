@@ -27,6 +27,16 @@ public sealed class WeaponSlot : MonoBehaviour
     private ProjectilePool projectilePool;
     private PlayerUpgradeStats playerUpgradeStats;
 
+    public bool HasValidTemplate => projectileTemplate != null &&
+        projectileTemplate.GetComponent<Rigidbody>() != null;
+
+    private float EffectiveAttackInterval => Mathf.Max(0.01f,
+        attackInterval * (playerUpgradeStats != null ? playerUpgradeStats.AttackIntervalMultiplier : 1f));
+    private float EffectiveAttackRange => attackRange +
+        (playerUpgradeStats != null ? playerUpgradeStats.RangeBonus : 0f);
+    private float EffectiveProjectileSpeed => projectileSpeed *
+        (playerUpgradeStats != null ? playerUpgradeStats.ProjectileSpeedMultiplier : 1f);
+
     private void Awake()
     {
         playerUpgradeStats = GetComponentInParent<PlayerUpgradeStats>();
@@ -84,12 +94,12 @@ public sealed class WeaponSlot : MonoBehaviour
         }
 
         Fire(target);
-        nextAttackTime = Time.time + attackInterval;
+        nextAttackTime = Time.time + EffectiveAttackInterval;
     }
 
     private Transform FindNearestTarget()
     {
-        Collider[] colliders = Physics.OverlapSphere(transform.position, attackRange);
+        Collider[] colliders = Physics.OverlapSphere(transform.position, EffectiveAttackRange);
         Transform nearestTarget = null;
         float nearestDistanceSqr = float.MaxValue;
 
@@ -143,6 +153,9 @@ public sealed class WeaponSlot : MonoBehaviour
             ? playerUpgradeStats.DamageBonus
             : 0f;
         projectile.SetDamage(projectileTemplate.Damage + bonus);
+        float lifetimeMultiplier = playerUpgradeStats != null
+            ? playerUpgradeStats.ProjectileLifetimeMultiplier : 1f;
+        projectile.SetLifetime(projectileTemplate.Lifetime * lifetimeMultiplier);
 
         if (!projectile.TryGetComponent(out Rigidbody projectileRigidbody))
         {
@@ -151,7 +164,7 @@ public sealed class WeaponSlot : MonoBehaviour
             return;
         }
 
-        projectileRigidbody.linearVelocity = direction * projectileSpeed;
+        projectileRigidbody.linearVelocity = direction * EffectiveProjectileSpeed;
     }
 
     private Vector3 GetSpawnPosition()
@@ -191,7 +204,7 @@ public sealed class WeaponSlot : MonoBehaviour
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {
-        Gizmos.DrawWireSphere(transform.position, attackRange);
+        Gizmos.DrawWireSphere(transform.position, EffectiveAttackRange);
     }
 #endif
 }

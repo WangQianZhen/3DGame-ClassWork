@@ -1,65 +1,64 @@
 using UnityEngine;
 
-public enum PlayerUpgradeType
-{
-    Health,
-    Damage,
-    MoveSpeed
-}
-
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerUnit))]
 [RequireComponent(typeof(PlayerMovement))]
 public sealed class PlayerUpgradeStats : MonoBehaviour
 {
-    [Header("升級獎勵增量")]
-    [SerializeField, Min(0f), Tooltip("選擇生命獎勵時增加的最大生命與目前生命。")]
-    private float healthDelta = 20f;
-
-    [SerializeField, Min(0f), Tooltip("選擇傷害獎勵時，每發投射物增加的傷害。")]
-    private float damageDelta = 2f;
-
-    [SerializeField, Min(0f), Tooltip("選擇移動獎勵時增加的移動速度。")]
-    private float moveSpeedDelta = 0.5f;
+    [SerializeField, Tooltip("負責建立與排列玩家武器槽位的控制器。")]
+    private WeaponSlotController weaponSlots;
 
     private PlayerUnit player;
     private PlayerMovement movement;
 
     public float DamageBonus { get; private set; }
+    public float RangeBonus { get; private set; }
+    public float AttackIntervalMultiplier { get; private set; } = 1f;
+    public float ProjectileSpeedMultiplier { get; private set; } = 1f;
+    public float ProjectileLifetimeMultiplier { get; private set; } = 1f;
+    public bool CanHeal => player != null && !player.IsDead && player.CurrentHealth < player.MaxHealth;
+    public bool CanAddWeaponSlot => weaponSlots != null && weaponSlots.CanAddSlot;
+    public bool CanIncreaseAttackSpeed => AttackIntervalMultiplier > 0.01f;
 
     private void Awake()
     {
         player = GetComponent<PlayerUnit>();
         movement = GetComponent<PlayerMovement>();
+        if (weaponSlots == null)
+        {
+            weaponSlots = GetComponentInChildren<WeaponSlotController>(true);
+        }
     }
 
-    public bool Apply(PlayerUpgradeType upgradeType)
+    public void IncreaseMaxHealth(float delta)
     {
-        if (player == null || movement == null || player.IsDead)
-        {
-            return false;
-        }
+        player.SetMaxHealth(player.MaxHealth + delta);
+        player.Heal(delta);
+    }
 
-        switch (upgradeType)
-        {
-            case PlayerUpgradeType.Health:
-                player.SetMaxHealth(player.MaxHealth + healthDelta);
-                player.Heal(healthDelta);
-                Debug.Log($"玩家生命上限與目前生命各增加 {healthDelta}。", this);
-                return true;
+    public void RestoreHealth(float delta) => player.Heal(delta);
+    public void IncreaseDamage(float delta) => DamageBonus += delta;
+    public void IncreaseMoveSpeed(float delta) => movement.SetMoveSpeed(movement.MoveSpeed + delta);
+    public void IncreaseRange(float delta) => RangeBonus += delta;
 
-            case PlayerUpgradeType.Damage:
-                DamageBonus += damageDelta;
-                Debug.Log($"玩家投射物傷害加成提高至 {DamageBonus}。", this);
-                return true;
+    public void IncreaseAttackSpeed(float percent)
+    {
+        AttackIntervalMultiplier = Mathf.Max(0.01f,
+            AttackIntervalMultiplier * (1f - percent / 100f));
+    }
 
-            case PlayerUpgradeType.MoveSpeed:
-                movement.SetMoveSpeed(movement.MoveSpeed + moveSpeedDelta);
-                Debug.Log($"玩家移動速度提高至 {movement.MoveSpeed}。", this);
-                return true;
+    public void IncreaseProjectileSpeed(float percent)
+    {
+        ProjectileSpeedMultiplier *= 1f + percent / 100f;
+    }
 
-            default:
-                return false;
-        }
+    public void IncreaseProjectileLifetime(float percent)
+    {
+        ProjectileLifetimeMultiplier *= 1f + percent / 100f;
+    }
+
+    public bool TryAddWeaponSlot()
+    {
+        return weaponSlots != null && weaponSlots.TryAddSlot();
     }
 }

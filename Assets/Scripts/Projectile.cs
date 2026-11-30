@@ -21,6 +21,13 @@ public sealed class Projectile : MonoBehaviour
     private ProjectilePool projectilePool;
 
     public float Damage => damage;
+    public float Lifetime => lifetime;
+
+    public void SetLifetime(float value)
+    {
+        lifetime = Mathf.Max(0.01f, value);
+        remainingLifetime = lifetime;
+    }
 
     public void SetDamage(float value)
     {
