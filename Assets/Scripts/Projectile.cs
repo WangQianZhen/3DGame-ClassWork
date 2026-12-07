@@ -19,6 +19,24 @@ public sealed class Projectile : MonoBehaviour
     private float remainingLifetime;
     private bool isTerminated;
     private ProjectilePool projectilePool;
+    private IProjectileMovement movement;
+    private AbilityContext source;
+    public void SetSource(AbilityContext context) => source = context;
+    public void SetMovement(IProjectileMovement next)
+    {
+        movement?.End(projectileRigidbody);
+        movement = next;
+        movement?.Begin(projectileRigidbody);
+    }
+    private void FixedUpdate()
+    {
+        if (!isTerminated) movement?.Step(projectileRigidbody, Time.fixedDeltaTime);
+    }
+    private void OnDisable()
+    {
+        SetMovement(null);
+        source = null;
+    }
 
     public float Damage => damage;
     public float Lifetime => lifetime;
@@ -105,8 +123,9 @@ public sealed class Projectile : MonoBehaviour
             return;
         }
 
-        float actualDamage =
-            enemyUnit.TakeDamage(damage);
+        float healthBefore = enemyUnit.CurrentHealth;
+        float actualDamage = enemyUnit.TakeDamage(damage);
+        bool killed = healthBefore > 0f && actualDamage >= healthBefore;
 
         if (actualDamage <= 0f)
         {
@@ -116,6 +135,8 @@ public sealed class Projectile : MonoBehaviour
         Debug.Log(
             $"投射物對 {enemyUnit.name} 造成 {actualDamage} 點傷害。",
             this);
+
+        source?.Hit(enemyUnit, actualDamage, killed);
 
         if (destroyOnHit)
         {
@@ -131,6 +152,8 @@ public sealed class Projectile : MonoBehaviour
         }
 
         isTerminated = true;
+        SetMovement(null);
+        source = null;
 
         projectileRigidbody.linearVelocity = Vector3.zero;
         projectileRigidbody.angularVelocity = Vector3.zero;

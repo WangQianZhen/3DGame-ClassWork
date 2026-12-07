@@ -9,6 +9,8 @@ public sealed class PlayerUpgradeStats : MonoBehaviour
     private WeaponSlotController weaponSlots;
 
     private PlayerUnit player;
+    public PlayerAbilities Abilities { get; private set; }
+    public bool TryAcquireAbility(SpecialAbilityData data) => Abilities != null && Abilities.TryAcquire(data);
     private PlayerMovement movement;
 
     public float DamageBonus { get; private set; }
@@ -23,6 +25,8 @@ public sealed class PlayerUpgradeStats : MonoBehaviour
     private void Awake()
     {
         player = GetComponent<PlayerUnit>();
+        Abilities = GetComponent<PlayerAbilities>();
+        if (Abilities == null) Abilities = gameObject.AddComponent<PlayerAbilities>();
         movement = GetComponent<PlayerMovement>();
         if (weaponSlots == null)
         {

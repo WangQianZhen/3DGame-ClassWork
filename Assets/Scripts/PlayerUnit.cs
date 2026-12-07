@@ -44,6 +44,9 @@ public sealed class PlayerUnit : MonoBehaviour
             return 0f;
         }
 
+        var abilities = GetComponent<PlayerAbilities>();
+        if (abilities != null && abilities.isActiveAndEnabled)
+            damage = abilities.Context.ModifyDamage(damage);
         float actualDamage = status.TakeDamage(damage);
         TryNotifyDeath();
         return actualDamage;

@@ -9,8 +9,9 @@ public abstract class SpecialAbilityData : UpgradeReward
 {
     /// <summary>能力參數是否有效。</summary>
     public abstract bool IsValid { get; }
+    public virtual AbilityRuntime CreateRuntime() => null;
 
-    public sealed override bool CanApply(PlayerUpgradeStats stats)
+    public override bool CanApply(PlayerUpgradeStats stats)
     {
         return base.CanApply(stats) && IsValid;
     }
