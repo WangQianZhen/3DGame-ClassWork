@@ -113,11 +113,31 @@ public sealed class LevelUpRewardController : MonoBehaviour
         }
 
         int count = Mathf.Min(choiceCards.Length, candidates.Count);
-        for (int i = 0; i < count; i++)
+        // Reserve one slot for an eligible offensive stat upgrade.
+        var offensive = candidates.FindAll(reward =>
+            reward is StatUpgradeReward stat &&
+            (stat.Stat == UpgradeStat.Damage || stat.Stat == UpgradeStat.AttackSpeed));
+        if (offensive.Count > 0)
+        {
+            UpgradeReward priority = offensive[Random.Range(0, offensive.Count)];
+            choices.Add(priority);
+            candidates.Remove(priority);
+        }
+
+        for (int i = choices.Count; i < count; i++)
         {
             int index = Random.Range(0, candidates.Count);
             choices.Add(candidates[index]);
             candidates.RemoveAt(index);
+        }
+
+        // Shuffle so the guaranteed offensive reward has no fixed card position.
+        for (int i = choices.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            UpgradeReward temp = choices[i];
+            choices[i] = choices[j];
+            choices[j] = temp;
         }
 
         for (int i = 0; i < choiceCards.Length; i++)
