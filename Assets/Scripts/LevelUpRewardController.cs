@@ -69,6 +69,8 @@ public sealed class LevelUpRewardController : MonoBehaviour
 
         for (int i = 0; i < choiceCards.Length; i++)
         {
+            if (choiceCards[i].GetComponent<ButtonHoverTween>() == null)
+                choiceCards[i].gameObject.AddComponent<ButtonHoverTween>();
             int index = i;
             listeners[i] = () => Choose(index);
             choiceCards[i].ChoiceButton.onClick.AddListener(listeners[i]);
