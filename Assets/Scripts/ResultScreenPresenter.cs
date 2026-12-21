@@ -4,6 +4,13 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ResultScreenPresenter : MonoBehaviour
 {
+    private void Awake()
+    {
+        foreach (var button in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            if (button.GetComponent<ButtonHoverTween>() == null)
+                button.gameObject.AddComponent<ButtonHoverTween>();
+    }
+
     [Header("結果頁文字，可留空")]
     [SerializeField] private Text textTimeValue;
     [SerializeField] private Text textScoreValue;
