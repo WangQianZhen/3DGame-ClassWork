@@ -3,6 +3,13 @@ using UnityEngine.SceneManagement;
 
 public sealed class TitleMenu : MonoBehaviour
 {
+    private void Awake()
+    {
+        foreach (var button in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            if (button.GetComponent<ButtonHoverTween>() == null)
+                button.gameObject.AddComponent<ButtonHoverTween>();
+    }
+
     [SerializeField] private string gameplayScene;
 
     public void StartGame()
