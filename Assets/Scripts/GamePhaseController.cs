@@ -23,7 +23,7 @@ public sealed class GamePhaseController : MonoBehaviour
     [SerializeField, Tooltip("結果階段顯示的既有 UI Root。")]
     private GameObject resultUIRoot;
 
-    [SerializeField, Tooltip("負責將生存時間填入既有結果頁的組件。")]
+    [SerializeField, Tooltip("負責將本局統計填入結果頁的組件。")]
     private ResultScreenPresenter resultPresenter;
 
     [Header("遊戲結束")]
@@ -85,7 +85,10 @@ public sealed class GamePhaseController : MonoBehaviour
         CurrentPhase = GamePhase.Result;
         battleUIRoot.SetActive(false);
         resultUIRoot.SetActive(true);
-        resultPresenter.ShowSurvivalTime(finalSeconds);
+        PlayerUnit player = gameManager.Player;
+        resultPresenter.ShowResults(finalSeconds, gameManager.KillCount,
+            player != null ? player.Level : 1,
+            player != null ? player.MaxHealth : 0f);
 
         if (pauseOnResult)
         {
