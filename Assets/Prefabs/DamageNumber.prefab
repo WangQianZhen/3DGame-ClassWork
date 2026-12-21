@@ -46,6 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DamageNumber
   label: {fileID: 0}
   fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  duration: 0.65
+  duration: 0.4
   rise: 1
   fontSize: 4.5
+  damageColor: {r: 1, g: 0.25, b: 0.28, a: 1}
