@@ -2348,7 +2348,6 @@ GameObject:
   - component: {fileID: 1400557589}
   - component: {fileID: 1400557591}
   - component: {fileID: 1400557590}
-  - component: {fileID: 1910000000}
   m_Layer: 5
   m_Name: Img_ResultBoardBg
   m_TagString: Untagged
@@ -2425,8 +2424,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1455062336}
+  - component: {fileID: 1910000000}
   - component: {fileID: 1315075647}
   - component: {fileID: 1910000001}
+  - component: {fileID: 1910000002}
   m_Layer: 5
   m_Name: ResultUIRoot
   m_TagString: Untagged
@@ -2908,7 +2909,6 @@ GameObject:
   - component: {fileID: 1618953079}
   - component: {fileID: 1618953078}
   - component: {fileID: 1618953077}
-  - component: {fileID: 1910000002}
   m_Layer: 5
   m_Name: Img_KillCountArea
   m_TagString: Untagged
@@ -6853,7 +6853,7 @@ CanvasGroup:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1400557588}
+  m_GameObject: {fileID: 1455062335}
   m_Enabled: 1
   m_Alpha: 1
   m_Interactable: 1
@@ -6883,7 +6883,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1618953075}
+  m_GameObject: {fileID: 1455062335}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3f5e7c8b24fa4e2fa1cdaa6bb18e91ae, type: 3}
