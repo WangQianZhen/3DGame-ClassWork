@@ -13,6 +13,9 @@ public sealed class StatUpgradeReward : UpgradeReward
     [SerializeField, Min(0f), Tooltip("固定增量，百分比類填 10 代表 10%。")]
     private float delta = 1f;
 
+    public UpgradeStat Stat => stat;
+    public float Delta => delta;
+
     public override string Description
     {
         get

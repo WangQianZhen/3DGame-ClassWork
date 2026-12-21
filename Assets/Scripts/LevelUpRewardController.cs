@@ -179,6 +179,8 @@ public sealed class LevelUpRewardController : MonoBehaviour
 
     private void UpdatePendingCount()
     {
-        if (pendingCountText != null) pendingCountText.text = $"剩餘升級選擇：{pendingRewards}";
+        if (pendingCountText != null) pendingCountText.text = pendingRewards > 1
+            ? $"剩餘 {pendingRewards} 次升級"
+            : string.Empty;
     }
 }
