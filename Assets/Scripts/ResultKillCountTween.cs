@@ -33,24 +33,50 @@ public sealed class ResultKillCountTween : MonoBehaviour
 
     private void OnEnable()
     {
-        if (grid == null || imageTemplate == null ||
-            imageTemplate.gameObject == grid.gameObject ||
-            imageTemplate.transform.parent != grid.transform)
+        GameManager manager = GameManager.Instance;
+        if (manager != null && manager.IsGameOver)
         {
+            Play(manager.KillCount);
+        }
+    }
+
+    public void Play(int killCount)
+    {
+        if (!isActiveAndEnabled)
+        {
+            Debug.LogWarning("請先啟用擊殺數演出元件。", this);
             return;
         }
 
-        imageTemplate.gameObject.SetActive(false);
-        GameManager manager = GameManager.Instance;
-        if (manager == null || !manager.IsGameOver)
+        if (grid == null || imageTemplate == null)
+        {
+            Debug.LogWarning("擊殺數演出缺少 Grid 或 Image 範本。", this);
+            return;
+        }
+
+        bool isSceneTemplate = imageTemplate.gameObject.scene.IsValid();
+        if (isSceneTemplate && imageTemplate.transform.parent != grid.transform)
+        {
+            Debug.LogWarning("場景中的 Image 範本必須放在 Grid 下方。", this);
+            return;
+        }
+
+        Clear();
+        if (isSceneTemplate)
+        {
+            imageTemplate.gameObject.SetActive(false);
+        }
+
+        totalKills = Mathf.Max(0, killCount);
+        if (totalKills == 0)
         {
             return;
         }
 
         Canvas.ForceUpdateCanvases();
-        totalKills = Mathf.Max(0, manager.KillCount);
-        if (totalKills == 0 || !ConfigureGrid(totalKills))
+        if (!ConfigureGrid(totalKills))
         {
+            Debug.LogWarning("擊殺數演出的 Grid 尺寸不足，無法生成圖示。", this);
             return;
         }
 
@@ -77,6 +103,19 @@ public sealed class ResultKillCountTween : MonoBehaviour
         }
 
         revealTween.Play();
+    }
+
+    [ContextMenu("測試生成 30 個擊殺圖示")]
+    private void TestAnimation()
+    {
+        if (Application.isPlaying)
+        {
+            Play(30);
+        }
+        else
+        {
+            Debug.LogWarning("請在播放模式中測試擊殺數演出。", this);
+        }
     }
 
     private void SpawnUntil(int targetCount)
@@ -151,6 +190,11 @@ public sealed class ResultKillCountTween : MonoBehaviour
     }
 
     private void OnDisable()
+    {
+        Clear();
+    }
+
+    private void Clear()
     {
         revealTween?.Kill();
         revealTween = null;
