@@ -20,6 +20,7 @@ public sealed class EnemyHitFeedback : MonoBehaviour
     private bool emissionWasEnabled;
     private const string EmissionProperty = "_EmissionColor";
     private Tween flash;
+    private readonly System.Collections.Generic.List<DamageNumber> followingNumbers = new();
 
     private void Awake()
     {
@@ -48,6 +49,14 @@ public sealed class EnemyHitFeedback : MonoBehaviour
     {
         enemy.Damaged -= HandleDamage;
         ResetFlash();
+        // Do not let an old number follow a recycled enemy to its next spawn point.
+        foreach (DamageNumber number in followingNumbers)
+        {
+            if (number == null) continue;
+            number.gameObject.SetActive(false);
+            Destroy(number.gameObject);
+        }
+        followingNumbers.Clear();
     }
 
     private void OnDestroy()
@@ -57,8 +66,13 @@ public sealed class EnemyHitFeedback : MonoBehaviour
 
     private void HandleDamage(float amount, bool lethal)
     {
+        followingNumbers.RemoveAll(number => number == null);
         if (damageNumberPrefab != null)
-            Instantiate(damageNumberPrefab, transform.position + numberOffset, Quaternion.identity).Play(amount);
+        {
+            DamageNumber number = Instantiate(damageNumberPrefab, transform.position + numberOffset, Quaternion.identity);
+            number.Play(amount, lethal ? null : transform);
+            if (!lethal) followingNumbers.Add(number);
+        }
 
         if (lethal)
         {
