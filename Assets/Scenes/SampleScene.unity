@@ -1793,6 +1793,8 @@ MonoBehaviour:
   - {fileID: 2089623774}
   - {fileID: 1959750240}
   pendingCountText: {fileID: 1930000033}
+  panelFadeDuration: 0.2
+  cardSlotTween: {fileID: 1930000047}
   rewards:
   - {fileID: 11400000, guid: 3955e4946804aad46b263b588a535621, type: 2}
   - {fileID: 11400000, guid: aa3d9b942d87c7d4ab66ac3cc79f7372, type: 2}
@@ -1824,6 +1826,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7a000000000000000000000000000016, type: 2}
   - {fileID: 11400000, guid: 7a000000000000000000000000000017, type: 2}
   - {fileID: 11400000, guid: 7a000000000000000000000000000018, type: 2}
+  - {fileID: 11400000, guid: 04fbc39962cc42a2945661d06bb80fe1, type: 2}
+  - {fileID: 11400000, guid: 4d893f92e6924e01baa4eadff3eb6945, type: 2}
 
 --- !u!1 &1159631595
 GameObject:
@@ -2636,6 +2640,7 @@ GameObject:
   - component: {fileID: 1496437425}
   - component: {fileID: 1496437428}
   - component: {fileID: 1496437427}
+  - component: {fileID: 1930000047}
   m_Layer: 5
   m_Name: AreaBonusPage
   m_TagString: Untagged
@@ -2643,6 +2648,30 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
+--- !u!114 &1930000047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1496437424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8db4a6c3f12e4b9ca7306d2f51e8a407, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardSlotTween
+  startDelay: 0
+  cardInterval: 0.15
+  duration: 0.3
+  startScale: 0.65
+  endScale: 1
+  startAlpha: 0
+  endAlpha: 1
+  startOffset: {x: 0, y: -36}
+  scaleEase: 27
+  moveEase: 9
+  fadeEase: 6
+  useCustomCurve: 0
 --- !u!224 &1496437425
 RectTransform:
   m_ObjectHideFlags: 0

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
@@ -20,15 +19,9 @@ public sealed class LevelUpRewardController : MonoBehaviour
 
     [Header("升級進場動畫")]
     [SerializeField, Min(0.01f)] private float panelFadeDuration = 0.2f;
-    [SerializeField, Min(0f)] private float cardStagger = 0.15f;
-    [SerializeField, Min(0.01f)] private float cardDuration = 0.3f;
-    [SerializeField, Range(0.05f, 1f)] private float cardStartScale = 0.65f;
-    [SerializeField] private Ease cardEase = Ease.OutBack;
-    private Sequence entrance;
+    [SerializeField] private CardSlotTween cardSlotTween;
     private bool revealing;
     private CanvasGroup panelGroup;
-    private CanvasGroup[] cardGroups;
-    private Vector3[] cardScales;
 
     [Header("獎勵池")]
     [SerializeField] private List<UpgradeReward> rewards = new();
@@ -76,13 +69,10 @@ public sealed class LevelUpRewardController : MonoBehaviour
             choiceCards[i].ChoiceButton.onClick.AddListener(listeners[i]);
         }
         panelGroup = GetOrAddGroup(levelUpPanel);
-        cardGroups = new CanvasGroup[choiceCards.Length];
-        cardScales = new Vector3[choiceCards.Length];
-        for (int i = 0; i < choiceCards.Length; i++)
-        {
-            cardGroups[i] = GetOrAddGroup(choiceCards[i].gameObject);
-            cardScales[i] = choiceCards[i].transform.localScale;
-        }
+        if (cardSlotTween == null)
+            cardSlotTween = levelUpPanel.GetComponent<CardSlotTween>();
+        if (cardSlotTween == null)
+            cardSlotTween = levelUpPanel.AddComponent<CardSlotTween>();
         levelUpPanel.SetActive(false);
         player.LevelChanged += HandleLevelChanged;
         gameManager.GameOverStarted += HandleGameOver;
@@ -125,7 +115,7 @@ public sealed class LevelUpRewardController : MonoBehaviour
         choices.Clear();
         foreach (UpgradeReward reward in rewards)
         {
-            if (reward != null && reward.CanApply(upgradeStats) && !candidates.Contains(reward))
+            if (reward != null && reward.Weight > 0 && reward.CanApply(upgradeStats) && !candidates.Contains(reward))
                 candidates.Add(reward);
         }
 
@@ -144,14 +134,19 @@ public sealed class LevelUpRewardController : MonoBehaviour
             (stat.Stat == UpgradeStat.Damage || stat.Stat == UpgradeStat.AttackSpeed));
         if (offensive.Count > 0)
         {
-            UpgradeReward priority = offensive[Random.Range(0, offensive.Count)];
-            choices.Add(priority);
-            candidates.Remove(priority);
+            int priorityIndex = RewardWeightedPicker.PickIndex(offensive);
+            if (priorityIndex >= 0)
+            {
+                UpgradeReward priority = offensive[priorityIndex];
+                choices.Add(priority);
+                candidates.Remove(priority);
+            }
         }
 
         for (int i = choices.Count; i < count; i++)
         {
-            int index = Random.Range(0, candidates.Count);
+            int index = RewardWeightedPicker.PickIndex(candidates);
+            if (index < 0) break;
             choices.Add(candidates[index]);
             candidates.RemoveAt(index);
         }
@@ -187,49 +182,29 @@ public sealed class LevelUpRewardController : MonoBehaviour
         panelGroup.alpha = 0f;
         panelGroup.interactable = false;
         panelGroup.blocksRaycasts = true;
-        var order = new List<int>();
-        for (int i = 0; i < choices.Count; i++)
-        {
-            cardGroups[i].alpha = 0f;
-            choiceCards[i].transform.localScale = cardScales[i] * cardStartScale;
-            order.Add(i);
-        }
         levelUpPanel.SetActive(true);
-        Canvas.ForceUpdateCanvases();
-        order.Sort((a, b) => choiceCards[a].transform.position.x.CompareTo(choiceCards[b].transform.position.x));
-        entrance = DOTween.Sequence().SetUpdate(true).Pause();
-        entrance.Append(panelGroup.DOFade(1f, panelFadeDuration).SetEase(Ease.OutQuad));
-        for (int slot = 0; slot < order.Count; slot++)
-        {
-            int i = order[slot];
-            float at = panelFadeDuration + slot * cardStagger;
-            entrance.Insert(at, cardGroups[i].DOFade(1f, cardDuration).SetEase(Ease.OutQuad));
-            entrance.Insert(at, choiceCards[i].transform.DOScale(cardScales[i], cardDuration).SetEase(cardEase));
-        }
-        entrance.OnComplete(() =>
+        cardSlotTween.Play(choiceCards, panelGroup, panelFadeDuration, () =>
         {
             revealing = false;
+            panelGroup.alpha = 1f;
             panelGroup.interactable = true;
-            entrance = null;
         });
-        entrance.Play();
     }
 
     private void StopEntrance()
     {
-        entrance?.Kill();
-        entrance = null;
+        // Stop any ongoing hover before resetting the card's entrance baseline.
+        if (choiceCards != null)
+            foreach (UpgradeRewardCard card in choiceCards)
+                if (card != null && card.TryGetComponent(out ButtonHoverTween hover))
+                    hover.ResetVisual();
+
+        if (cardSlotTween != null) cardSlotTween.Stop();
         revealing = false;
         if (panelGroup != null)
         {
             panelGroup.alpha = 1f;
             panelGroup.interactable = true;
-        }
-        if (cardGroups == null) return;
-        for (int i = 0; i < cardGroups.Length; i++)
-        {
-            if (cardGroups[i] != null) cardGroups[i].alpha = 1f;
-            if (choiceCards[i] != null) choiceCards[i].transform.localScale = cardScales[i];
         }
     }
 

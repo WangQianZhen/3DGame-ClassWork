@@ -58,6 +58,19 @@ public sealed class UpgradeRewardCard : MonoBehaviour
             value = $"{(stat.Stat == UpgradeStat.AttackSpeed ? "-" : "+")}{stat.Delta:0.##}{(percent ? "%" : "")}";
         }
 
+        else if (reward is AutoRecoveryData recovery)
+        {
+            category = "持續恢復";
+            value = $"+{recovery.RecoveryPercent:0.##}%";
+            accent = new Color(0.36f, 0.88f, 0.70f);
+        }
+        else if (reward is OrbitAbilityData orbit)
+        {
+            category = "環繞攻擊";
+            value = $"+{orbit.AdditionalSlots} 槽";
+            accent = new Color(0.65f, 0.58f, 0.96f);
+        }
+
         if (categoryText != null) { categoryText.text = category; categoryText.color = accent; }
         if (valueText != null) { valueText.text = value; valueText.color = accent; }
         if (accentImage != null) accentImage.color = accent;

@@ -5,17 +5,17 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerUnit))]
 public sealed class PlayerAbilities : MonoBehaviour
 {
-    private readonly Dictionary<SpecialAbilityData, AbilityRuntime> active = new();
+    private readonly Dictionary<System.Type, AbilityRuntime> active = new();
     private AbilityContext context;
     public AbilityContext Context => context ??= new AbilityContext(GetComponent<PlayerUnit>(), GetComponent<PlayerUpgradeStats>());
-    public bool CanAcquire(SpecialAbilityData data) => isActiveAndEnabled && data != null && data.IsValid && !active.ContainsKey(data);
+    public bool CanAcquire(SpecialAbilityData data) => isActiveAndEnabled && !Context.Player.IsDead && data != null && data.IsValid && !active.ContainsKey(data.GetType());
     public bool TryAcquire(SpecialAbilityData data)
     {
         if (!CanAcquire(data)) return false;
         var runtime = data.CreateRuntime();
         if (runtime == null) return false;
         runtime.Enable(Context);
-        active.Add(data, runtime);
+        active.Add(data.GetType(), runtime);
         return true;
     }
     private void OnEnable() => Context.Player.Died += OnDeath;

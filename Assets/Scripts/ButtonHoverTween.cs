@@ -82,6 +82,9 @@ public sealed class ButtonHoverTween : MonoBehaviour, IPointerEnterHandler, IPoi
         if (engaged && !button.IsInteractable()) ResetMotion();
     }
 
+    // Reset before an upgrade card starts its own entrance animation.
+    public void ResetVisual() => ResetMotion();
+
     private void OnDisable() => ResetMotion();
 
     private void ResetMotion()
