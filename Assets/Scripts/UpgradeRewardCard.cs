@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,18 @@ public sealed class UpgradeRewardCard : MonoBehaviour
     [SerializeField] private Text categoryText;
     [SerializeField] private Image accentImage;
 
+    private static readonly Dictionary<string, Sprite> fallbackIcons = new();
+
+    private static Sprite GetFallbackIcon(string key)
+    {
+        if (!fallbackIcons.TryGetValue(key, out Sprite sprite))
+        {
+            sprite = Resources.Load<Sprite>("SurvivorUI/" + key);
+            fallbackIcons[key] = sprite;
+        }
+        return sprite;
+    }
+
     private Button choiceButton;
     public Button ChoiceButton => choiceButton != null ? choiceButton : (choiceButton = GetComponent<Button>());
 
@@ -27,8 +40,6 @@ public sealed class UpgradeRewardCard : MonoBehaviour
         }
 
         Sprite sprite = reward != null ? reward.Icon : null;
-        iconImage.sprite = sprite;
-        iconImage.enabled = sprite != null;
         iconImage.preserveAspect = true;
         ChoiceButton.interactable = reward != null;
 
@@ -39,19 +50,20 @@ public sealed class UpgradeRewardCard : MonoBehaviour
 
         string category = reward != null ? "特殊能力" : string.Empty;
         string value = reward != null ? "能力強化" : string.Empty;
+        string glyph = "Orbit";
         Color accent = new Color(0.65f, 0.58f, 0.96f);
         if (reward is StatUpgradeReward stat)
         {
             switch (stat.Stat)
             {
-                case UpgradeStat.MaxHealth: category = "生命上限"; accent = new Color(0.36f, 0.88f, 0.70f); break;
-                case UpgradeStat.Heal: category = "生命恢復"; accent = new Color(0.36f, 0.88f, 0.70f); break;
-                case UpgradeStat.Damage: category = "攻擊傷害"; accent = new Color(1f, 0.66f, 0.37f); break;
-                case UpgradeStat.MoveSpeed: category = "移動速度"; accent = new Color(0.40f, 0.77f, 1f); break;
-                case UpgradeStat.AttackSpeed: category = "攻擊速度"; accent = new Color(1f, 0.66f, 0.37f); break;
-                case UpgradeStat.AttackRange: category = "攻擊射程"; accent = new Color(0.40f, 0.77f, 1f); break;
-                case UpgradeStat.ProjectileSpeed: category = "投射物速度"; accent = new Color(0.40f, 0.77f, 1f); break;
-                case UpgradeStat.ProjectileLifetime: category = "投射物持續"; accent = new Color(0.65f, 0.58f, 0.96f); break;
+                case UpgradeStat.MaxHealth: glyph = "Health"; category = "生命上限"; accent = new Color(0.36f, 0.88f, 0.70f); break;
+                case UpgradeStat.Heal: glyph = "Health"; category = "生命恢復"; accent = new Color(0.36f, 0.88f, 0.70f); break;
+                case UpgradeStat.Damage: glyph = "Damage"; category = "攻擊傷害"; accent = new Color(1f, 0.66f, 0.37f); break;
+                case UpgradeStat.MoveSpeed: glyph = "Speed"; category = "移動速度"; accent = new Color(0.40f, 0.77f, 1f); break;
+                case UpgradeStat.AttackSpeed: glyph = "Speed"; category = "攻擊速度"; accent = new Color(1f, 0.66f, 0.37f); break;
+                case UpgradeStat.AttackRange: glyph = "Range"; category = "攻擊射程"; accent = new Color(0.40f, 0.77f, 1f); break;
+                case UpgradeStat.ProjectileSpeed: glyph = "Speed"; category = "投射物速度"; accent = new Color(0.40f, 0.77f, 1f); break;
+                case UpgradeStat.ProjectileLifetime: glyph = "Time"; category = "投射物持續"; accent = new Color(0.65f, 0.58f, 0.96f); break;
             }
             bool percent = stat.Stat == UpgradeStat.AttackSpeed ||
                 stat.Stat == UpgradeStat.ProjectileSpeed || stat.Stat == UpgradeStat.ProjectileLifetime;
@@ -60,6 +72,7 @@ public sealed class UpgradeRewardCard : MonoBehaviour
 
         else if (reward is AutoRecoveryData recovery)
         {
+            glyph = "Health";
             category = "持續恢復";
             value = $"+{recovery.RecoveryPercent:0.##}%";
             accent = new Color(0.36f, 0.88f, 0.70f);
@@ -70,6 +83,11 @@ public sealed class UpgradeRewardCard : MonoBehaviour
             value = $"+{orbit.AdditionalSlots} 槽";
             accent = new Color(0.65f, 0.58f, 0.96f);
         }
+
+        // Use the original themed icon family only where the reward has no supplied artwork.
+        iconImage.sprite = sprite != null ? sprite : reward != null ? GetFallbackIcon(glyph) : null;
+        iconImage.color = sprite != null ? Color.white : accent;
+        iconImage.enabled = iconImage.sprite != null;
 
         if (categoryText != null) { categoryText.text = category; categoryText.color = accent; }
         if (valueText != null) { valueText.text = value; valueText.color = accent; }
